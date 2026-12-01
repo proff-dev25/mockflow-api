@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom';
 import { creator } from '../lib/creator';
 
 const primaryLinks = [
-  { label: 'Portfolio', href: creator.links.portfolio, hint: 'Projects & work' },
-  { label: 'GitHub', href: creator.links.github, hint: 'Open-source & code' },
+  { label: 'Portfolio', href: creator.links.portfolio, hint: 'anik-async.vercel.app' },
+  { label: 'Personal blog', href: creator.links.blog, hint: 'Experiences & notes' },
+  { label: 'Resume', href: creator.resumePath, hint: 'flowcv.com' },
   { label: 'LinkedIn', href: creator.links.linkedin, hint: 'Professional profile' },
-  { label: 'Personal blog', href: creator.links.blog, hint: 'Notes & writing' },
   { label: 'X / Twitter', href: creator.links.x, hint: 'Updates' },
 ] as const;
 
@@ -31,25 +31,43 @@ export function CreatorPage() {
         <p className="text-sm leading-relaxed text-[var(--color-muted)]">{creator.summary}</p>
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="panel space-y-2 p-5">
-          <h2 className="font-display text-lg font-semibold">Current role</h2>
-          <p className="text-sm text-[var(--color-text)]">{creator.currentRole.title}</p>
-          <p className="text-sm text-[var(--color-muted)]">
-            {creator.currentRole.org} · {creator.currentRole.period}
+      <section className="panel space-y-3 p-5">
+        <h2 className="font-display text-xl font-semibold">Engineering philosophy</h2>
+        {creator.philosophy.split('\n\n').map((para) => (
+          <p key={para.slice(0, 48)} className="text-sm leading-relaxed text-[var(--color-muted)]">
+            {para}
           </p>
-        </div>
-        <div className="panel space-y-2 p-5">
-          <h2 className="font-display text-lg font-semibold">Education</h2>
-          <p className="text-sm text-[var(--color-text)]">{creator.education.degree}</p>
-          <p className="text-sm text-[var(--color-muted)]">
-            {creator.education.school} · {creator.education.period}
-          </p>
-        </div>
+        ))}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-display text-xl font-semibold">GitHub</h2>
+        <p className="text-sm text-[var(--color-muted)]">
+          Projects live across two personal accounts:
+        </p>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {creator.githubAccounts.map((account) => (
+            <li key={account.href}>
+              <a
+                href={account.href}
+                target="_blank"
+                rel="noreferrer"
+                className="panel focus-ring block space-y-1 p-4 transition-colors hover:border-[var(--color-accent)]"
+              >
+                <span className="font-display text-base font-semibold text-[var(--color-accent)]">
+                  {account.handle}
+                </span>
+                <span className="block text-xs leading-relaxed text-[var(--color-muted)]">
+                  {account.blurb}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="space-y-4">
-        <h2 className="font-display text-2xl font-semibold">Essential links</h2>
+        <h2 className="font-display text-2xl font-semibold">Links</h2>
         <ul className="grid gap-3 sm:grid-cols-2">
           {primaryLinks.map((item) => (
             <li key={item.href}>
@@ -63,9 +81,6 @@ export function CreatorPage() {
                   {item.label}
                 </span>
                 <span className="block text-xs text-[var(--color-muted)]">{item.hint}</span>
-                <span className="block truncate text-[11px] text-[var(--color-accent-2)]">
-                  {item.href.replace(/^https?:\/\//, '')}
-                </span>
               </a>
             </li>
           ))}
@@ -73,8 +88,20 @@ export function CreatorPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-display text-xl font-semibold">Also online</h2>
+        <h2 className="font-display text-xl font-semibold">How to reach me</h2>
         <div className="flex flex-wrap gap-2">
+          <a
+            href={`mailto:${creator.email}`}
+            className="focus-ring border border-[var(--color-line)] px-3 py-1.5 text-xs text-[var(--color-muted)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+          >
+            {creator.email}
+          </a>
+          <a
+            href={`mailto:${creator.emailAlt}`}
+            className="focus-ring border border-[var(--color-line)] px-3 py-1.5 text-xs text-[var(--color-muted)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+          >
+            {creator.emailAlt}
+          </a>
           {moreLinks.map((item) => (
             <a
               key={item.href}
@@ -86,17 +113,11 @@ export function CreatorPage() {
               {item.label}
             </a>
           ))}
-          <a
-            href={`mailto:${creator.email}`}
-            className="focus-ring border border-[var(--color-line)] px-3 py-1.5 text-xs text-[var(--color-muted)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
-          >
-            Email
-          </a>
         </div>
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-display text-xl font-semibold">Skills snapshot</h2>
+        <h2 className="font-display text-xl font-semibold">Skills</h2>
         <div className="flex flex-wrap gap-2">
           {creator.skills.map((skill) => (
             <span
@@ -109,34 +130,62 @@ export function CreatorPage() {
         </div>
       </section>
 
+      <section className="space-y-4">
+        <div className="space-y-2">
+          <h2 className="font-display text-2xl font-semibold">Open-source tools</h2>
+          <p className="text-sm text-[var(--color-muted)]">
+            Audits, mocks, docs, commits — developer tooling for real stacks.
+          </p>
+        </div>
+        <ul className="space-y-3">
+          {creator.ossProjects.map((project) => (
+            <li key={project.name} className="panel space-y-1 p-4">
+              <h3 className="font-display text-base font-semibold text-[var(--color-accent)]">
+                {project.name}
+              </h3>
+              <p className="text-sm leading-relaxed text-[var(--color-muted)]">{project.blurb}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="space-y-4">
+        <div className="space-y-2">
+          <h2 className="font-display text-2xl font-semibold">{creator.devtoolsLab.name}</h2>
+          <p className="text-sm text-[var(--color-muted)]">{creator.devtoolsLab.note}</p>
+          <a
+            href={creator.devtoolsLab.hub}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block text-xs text-[var(--color-accent)] hover:underline"
+          >
+            {creator.devtoolsLab.hub.replace(/^https?:\/\//, '')}
+          </a>
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {creator.devtoolsLab.tools.map((tool) => (
+            <li key={tool.name} className="panel space-y-1 p-4">
+              <h3 className="font-display text-sm font-semibold text-[var(--color-accent)]">
+                {tool.name}
+              </h3>
+              <p className="text-xs leading-relaxed text-[var(--color-muted)]">{tool.blurb}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="panel space-y-4 p-5">
         <h2 className="font-display text-xl font-semibold">About MockFlow</h2>
         <p className="text-sm text-[var(--color-muted)]">
-          MockFlow API is an open-source project by {creator.name} — instant JSON/GraphQL mock
-          servers with latency simulation, scenarios, and developer tooling for frontend teams.
+          Open-source by {creator.name} — JSON → live REST + GraphQL mocks with chaos, scenarios, and
+          a React control plane.
         </p>
-        <div className="flex flex-wrap gap-3">
-          <a
-            href={creator.resumePath}
-            target="_blank"
-            rel="noreferrer"
-            className="focus-ring bg-[var(--color-accent)] px-4 py-2 font-display text-sm font-semibold text-[var(--color-ink)]"
-          >
-            Download resume (PDF)
-          </a>
-          <a
-            href={`mailto:${creator.email}`}
-            className="focus-ring border border-[var(--color-line)] px-4 py-2 text-sm text-[var(--color-muted)] hover:text-[var(--color-text)]"
-          >
-            {creator.email}
-          </a>
-          <Link
-            to="/docs"
-            className="focus-ring border border-[var(--color-line)] px-4 py-2 text-sm text-[var(--color-muted)] hover:text-[var(--color-text)]"
-          >
-            Project docs
-          </Link>
-        </div>
+        <Link
+          to="/docs"
+          className="focus-ring inline-block border border-[var(--color-line)] px-4 py-2 text-sm text-[var(--color-muted)] hover:text-[var(--color-text)]"
+        >
+          Project docs
+        </Link>
       </section>
     </div>
   );

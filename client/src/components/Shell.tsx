@@ -79,7 +79,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   Portfolio
                 </a>
                 <a
-                  href={creator.links.github}
+                  href={creator.githubAccounts[0]?.href ?? '/creator'}
                   target="_blank"
                   rel="noreferrer"
                   className="hover:text-[var(--color-accent)]"
