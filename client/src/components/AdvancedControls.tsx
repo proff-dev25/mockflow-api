@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, type MockEndpoint, type MockScenario } from '../lib/api';
 
+const ALL_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
+
 type Props = {
   mock: MockEndpoint;
   onChange: (mock: MockEndpoint) => void;
@@ -10,6 +12,7 @@ type Props = {
 export function AdvancedControls({ mock, onChange }: Props) {
   const navigate = useNavigate();
   const [seedCount, setSeedCount] = useState(5);
+  const [seedResource, setSeedResource] = useState(mock.resourceNames?.[0] ?? '');
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [headerText, setHeaderText] = useState(
@@ -42,6 +45,9 @@ export function AdvancedControls({ mock, onChange }: Props) {
     return out;
   }
 
+  const canSeedCollection = mock.schema.isCollection;
+  const canSeedResource = (mock.resourceNames?.length ?? 0) > 0;
+
   return (
     <div className="space-y-6">
       <div className="panel space-y-4 p-5">
@@ -49,6 +55,26 @@ export function AdvancedControls({ mock, onChange }: Props) {
         <p className="text-xs text-[var(--color-muted)]">
           Auth gate, schema validation, seeding, clone, and export — tools you usually wire by hand.
         </p>
+
+        <label className="flex items-center justify-between gap-4 text-sm">
+          <span>
+            <span className="text-[var(--color-text)]">Public mock</span>
+            <span className="block text-xs text-[var(--color-muted)]">
+              When off, <code className="text-[var(--color-accent)]">/mock/:slug</code> returns 404
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={mock.isPublic}
+            onChange={(e) =>
+              void run('public', async () => {
+                const res = await api.updateMock(mock.id, { isPublic: e.target.checked });
+                onChange(res.data);
+              })
+            }
+            className="accent-[var(--color-accent)]"
+          />
+        </label>
 
         <label className="flex items-center justify-between gap-4 text-sm">
           <span>
@@ -71,6 +97,43 @@ export function AdvancedControls({ mock, onChange }: Props) {
             className="accent-[var(--color-accent)]"
           />
         </label>
+
+        <div className="space-y-2 border-t border-[var(--color-line)] pt-4">
+          <div className="text-sm text-[var(--color-text)]">Allowed methods</div>
+          <p className="text-xs text-[var(--color-muted)]">
+            HTTP verbs enabled on this mock’s public surface.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {ALL_METHODS.map((method) => {
+              const checked = mock.methods.includes(method);
+              return (
+                <label key={method} className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={busy !== null}
+                    onChange={(e) =>
+                      void run('methods', async () => {
+                        const next = e.target.checked
+                          ? [...new Set([...mock.methods, method])]
+                          : mock.methods.filter((m) => m !== method);
+                        if (next.length === 0) {
+                          setMessage('Keep at least one allowed method');
+                          return;
+                        }
+                        const res = await api.updateMock(mock.id, { methods: next });
+                        onChange(res.data);
+                        setMessage('Allowed methods saved');
+                      })
+                    }
+                    className="accent-[var(--color-accent)]"
+                  />
+                  <span className="font-mono text-[var(--color-accent-2)]">{method}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
 
         <div className="space-y-2 border-t border-[var(--color-line)] pt-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -135,7 +198,7 @@ export function AdvancedControls({ mock, onChange }: Props) {
         </div>
 
         <div className="flex flex-wrap gap-2 border-t border-[var(--color-line)] pt-4">
-          {mock.schema.isCollection ? (
+          {canSeedCollection || canSeedResource ? (
             <>
               <input
                 type="number"
@@ -145,14 +208,34 @@ export function AdvancedControls({ mock, onChange }: Props) {
                 onChange={(e) => setSeedCount(Number(e.target.value))}
                 className="focus-ring w-20 border border-[var(--color-line)] bg-[var(--color-ink)] px-2 py-1.5 text-sm"
               />
+              {canSeedResource ? (
+                <select
+                  value={seedResource}
+                  onChange={(e) => setSeedResource(e.target.value)}
+                  className="focus-ring border border-[var(--color-line)] bg-[var(--color-ink)] px-2 py-1.5 text-sm"
+                >
+                  {canSeedCollection ? <option value="">Primary collection</option> : null}
+                  {mock.resourceNames!.map((name) => (
+                    <option key={name} value={name}>
+                      Resource: {name}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
               <button
                 type="button"
                 disabled={busy !== null}
                 onClick={() =>
                   void run('seed', async () => {
-                    const res = await api.seedMock(mock.id, seedCount);
+                    const resource =
+                      canSeedResource && seedResource ? seedResource : undefined;
+                    const res = await api.seedMock(mock.id, seedCount, resource);
                     onChange(res.data);
-                    setMessage(`Seeded ${seedCount} synthetic records`);
+                    setMessage(
+                      resource
+                        ? `Seeded ${seedCount} rows into ${resource}`
+                        : `Seeded ${seedCount} synthetic records`,
+                    );
                   })
                 }
                 className="focus-ring border border-[var(--color-line)] px-3 py-1.5 text-xs uppercase tracking-[0.12em] text-[var(--color-muted)] hover:text-[var(--color-accent)]"
@@ -369,6 +452,11 @@ function ScenariosEditor({
 }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftName, setDraftName] = useState('');
+  const [draftStatus, setDraftStatus] = useState('200');
+  const [draftBody, setDraftBody] = useState('{}');
+  const [draftDescription, setDraftDescription] = useState('');
 
   async function save(scenarios: MockScenario[], defaultScenario: string | null) {
     setSaving(true);
@@ -376,11 +464,90 @@ function ScenariosEditor({
     try {
       const res = await api.updateMock(mock.id, { scenarios, defaultScenario });
       onChange(res.data);
+      setEditingId(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save scenarios');
     } finally {
       setSaving(false);
     }
+  }
+
+  function startEdit(scenario: MockScenario) {
+    setEditingId(scenario.id);
+    setDraftName(scenario.name);
+    setDraftStatus(String(scenario.statusCode));
+    setDraftBody(JSON.stringify(scenario.body, null, 2));
+    setDraftDescription(scenario.description ?? '');
+    setError(null);
+  }
+
+  function startCreate() {
+    setEditingId('__new__');
+    setDraftName(`custom_${mock.scenarios.length + 1}`);
+    setDraftStatus('200');
+    setDraftBody('{\n  "ok": true\n}');
+    setDraftDescription('');
+    setError(null);
+  }
+
+  async function commitEdit() {
+    let body: unknown;
+    try {
+      body = JSON.parse(draftBody);
+    } catch {
+      setError('Scenario body must be valid JSON');
+      return;
+    }
+    const statusCode = Number(draftStatus);
+    if (!Number.isFinite(statusCode) || statusCode < 100 || statusCode > 599) {
+      setError('Status must be an HTTP code 100–599');
+      return;
+    }
+    const name = draftName.trim().toLowerCase().replace(/\s+/g, '_');
+    if (!name) {
+      setError('Name is required');
+      return;
+    }
+
+    if (editingId === '__new__') {
+      const next: MockScenario = {
+        id: `custom_${Date.now()}`,
+        name,
+        statusCode,
+        body,
+        description: draftDescription.trim() || undefined,
+      };
+      await save([...mock.scenarios, next], mock.defaultScenario ?? null);
+      return;
+    }
+
+    const next = mock.scenarios.map((s) =>
+      s.id === editingId
+        ? {
+            ...s,
+            name,
+            statusCode,
+            body,
+            description: draftDescription.trim() || undefined,
+          }
+        : s,
+    );
+    const previous = mock.scenarios.find((s) => s.id === editingId);
+    let defaultScenario = mock.defaultScenario ?? null;
+    if (defaultScenario && previous && defaultScenario === previous.name) {
+      defaultScenario = name;
+    }
+    await save(next, defaultScenario);
+  }
+
+  async function removeScenario(id: string) {
+    const target = mock.scenarios.find((s) => s.id === id);
+    if (!target) return;
+    if (!confirm(`Delete scenario “${target.name}”?`)) return;
+    const next = mock.scenarios.filter((s) => s.id !== id);
+    const defaultScenario =
+      mock.defaultScenario === target.name ? null : (mock.defaultScenario ?? null);
+    await save(next, defaultScenario);
   }
 
   return (
@@ -418,38 +585,172 @@ function ScenariosEditor({
       <ul className="divide-y divide-[var(--color-line)] border border-[var(--color-line)]">
         {mock.scenarios.map((scenario) => (
           <li key={scenario.id} className="space-y-2 p-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[var(--color-accent)]">{scenario.name}</span>
-              <span className="text-xs text-[var(--color-muted)]">HTTP {scenario.statusCode}</span>
-            </div>
-            <p className="text-xs text-[var(--color-muted)]">
-              {scenario.description || 'No description'}
-            </p>
-            <pre className="overflow-x-auto bg-[var(--color-ink)] p-2 text-xs text-[var(--color-accent-2)]">
-              {JSON.stringify(scenario.body, null, 2)}
-            </pre>
+            {editingId === scenario.id ? (
+              <ScenarioForm
+                name={draftName}
+                status={draftStatus}
+                body={draftBody}
+                description={draftDescription}
+                saving={saving}
+                onName={setDraftName}
+                onStatus={setDraftStatus}
+                onBody={setDraftBody}
+                onDescription={setDraftDescription}
+                onCancel={() => setEditingId(null)}
+                onSave={() => void commitEdit()}
+              />
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[var(--color-accent)]">{scenario.name}</span>
+                  <span className="text-xs text-[var(--color-muted)]">
+                    HTTP {scenario.statusCode}
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--color-muted)]">
+                  {scenario.description || 'No description'}
+                </p>
+                <pre className="overflow-x-auto bg-[var(--color-ink)] p-2 text-xs text-[var(--color-accent-2)]">
+                  {JSON.stringify(scenario.body, null, 2)}
+                </pre>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => startEdit(scenario)}
+                    className="focus-ring text-[10px] uppercase tracking-[0.12em] text-[var(--color-muted)] hover:text-[var(--color-accent)]"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void removeScenario(scenario.id)}
+                    className="focus-ring text-[10px] uppercase tracking-[0.12em] text-[var(--color-danger)]"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </>
+            )}
           </li>
         ))}
       </ul>
 
-      <button
-        type="button"
-        disabled={saving}
-        onClick={() => {
-          const next: MockScenario = {
-            id: `custom_${Date.now()}`,
-            name: `custom_${mock.scenarios.length + 1}`,
-            statusCode: 200,
-            body: { ok: true, note: 'Edit via API or replace in export' },
-            description: 'Custom scenario — rename via PATCH scenarios array',
-          };
-          void save([...mock.scenarios, next], mock.defaultScenario ?? null);
-        }}
-        className="focus-ring border border-[var(--color-line)] px-3 py-2 text-xs uppercase tracking-[0.12em] text-[var(--color-muted)] hover:text-[var(--color-accent)]"
-      >
-        {saving ? 'Saving…' : 'Add scenario stub'}
-      </button>
+      {editingId === '__new__' ? (
+        <div className="border border-[var(--color-line)] p-3">
+          <ScenarioForm
+            name={draftName}
+            status={draftStatus}
+            body={draftBody}
+            description={draftDescription}
+            saving={saving}
+            onName={setDraftName}
+            onStatus={setDraftStatus}
+            onBody={setDraftBody}
+            onDescription={setDraftDescription}
+            onCancel={() => setEditingId(null)}
+            onSave={() => void commitEdit()}
+          />
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={saving || editingId !== null}
+          onClick={startCreate}
+          className="focus-ring border border-[var(--color-line)] px-3 py-2 text-xs uppercase tracking-[0.12em] text-[var(--color-muted)] hover:text-[var(--color-accent)]"
+        >
+          {saving ? 'Saving…' : 'Add scenario'}
+        </button>
+      )}
       {error ? <p className="text-xs text-[var(--color-danger)]">{error}</p> : null}
+    </div>
+  );
+}
+
+function ScenarioForm({
+  name,
+  status,
+  body,
+  description,
+  saving,
+  onName,
+  onStatus,
+  onBody,
+  onDescription,
+  onCancel,
+  onSave,
+}: {
+  name: string;
+  status: string;
+  body: string;
+  description: string;
+  saving: boolean;
+  onName: (v: string) => void;
+  onStatus: (v: string) => void;
+  onBody: (v: string) => void;
+  onDescription: (v: string) => void;
+  onCancel: () => void;
+  onSave: () => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="block space-y-1 text-xs">
+          <span className="text-[var(--color-muted)]">Name</span>
+          <input
+            value={name}
+            onChange={(e) => onName(e.target.value)}
+            className="focus-ring w-full border border-[var(--color-line)] bg-[var(--color-ink)] px-2 py-1.5 font-mono text-sm"
+          />
+        </label>
+        <label className="block space-y-1 text-xs">
+          <span className="text-[var(--color-muted)]">Status</span>
+          <input
+            type="number"
+            min={100}
+            max={599}
+            value={status}
+            onChange={(e) => onStatus(e.target.value)}
+            className="focus-ring w-full border border-[var(--color-line)] bg-[var(--color-ink)] px-2 py-1.5 text-sm"
+          />
+        </label>
+      </div>
+      <label className="block space-y-1 text-xs">
+        <span className="text-[var(--color-muted)]">Description</span>
+        <input
+          value={description}
+          onChange={(e) => onDescription(e.target.value)}
+          className="focus-ring w-full border border-[var(--color-line)] bg-[var(--color-ink)] px-2 py-1.5 text-sm"
+        />
+      </label>
+      <label className="block space-y-1 text-xs">
+        <span className="text-[var(--color-muted)]">Body (JSON)</span>
+        <textarea
+          value={body}
+          onChange={(e) => onBody(e.target.value)}
+          rows={6}
+          className="focus-ring w-full border border-[var(--color-line)] bg-[var(--color-ink)] p-2 font-mono text-xs"
+        />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={onSave}
+          className="focus-ring bg-[var(--color-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)]"
+        >
+          {saving ? 'Saving…' : 'Save scenario'}
+        </button>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={onCancel}
+          className="focus-ring border border-[var(--color-line)] px-3 py-1.5 text-xs text-[var(--color-muted)]"
+        >
+          Cancel
+        </button>
+      </div>
     </div>
   );
 }

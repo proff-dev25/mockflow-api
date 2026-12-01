@@ -32,19 +32,59 @@ function CopyField({ label, value }: { label: string; value: string }) {
   );
 }
 
+const HOP_BY_HOP = new Set(['host', 'connection', 'content-length', 'transfer-encoding']);
+
+async function replayLog(log: RequestLog, mock: MockEndpoint): Promise<string> {
+  const pathOnly = log.path.replace(/^https?:\/\/[^/]+/i, '');
+  const method = log.method.toUpperCase();
+  const headers: Record<string, string> = {};
+
+  for (const [key, value] of Object.entries(log.requestHeaders ?? {})) {
+    if (HOP_BY_HOP.has(key.toLowerCase())) continue;
+    headers[key] = value;
+  }
+
+  if (mock.accessToken && !headers.authorization && !headers.Authorization) {
+    headers.Authorization = `Bearer ${mock.accessToken}`;
+  }
+
+  const hasBody =
+    log.requestBody !== undefined &&
+    method !== 'GET' &&
+    method !== 'HEAD' &&
+    method !== 'DELETE';
+
+  if (hasBody && !headers['content-type'] && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const res = await fetch(pathOnly || log.path, {
+    method,
+    headers,
+    body: hasBody ? JSON.stringify(log.requestBody) : undefined,
+  });
+  const text = await res.text();
+  return `Replay ${method} → ${res.status}\n\n${text.slice(0, 800)}`;
+}
+
 export function MockDetailPage() {
   const { slug = '' } = useParams();
   const navigate = useNavigate();
   const [mock, setMock] = useState<MockEndpoint | null>(null);
   const [logs, setLogs] = useState<RequestLog[]>([]);
   const [latency, setLatency] = useState<LatencyConfig | null>(null);
+  const [sampleText, setSampleText] = useState('');
+  const [sampleError, setSampleError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [savingSample, setSavingSample] = useState(false);
 
   async function refresh() {
     const res = await api.getBySlug(slug);
     setMock(res.data);
     setLatency(res.data.latency);
+    setSampleText(JSON.stringify(res.data.sampleData, null, 2));
+    setSampleError(null);
     const logRes = await api.getLogs(res.data.id);
     setLogs(logRes.data);
   }
@@ -70,6 +110,28 @@ export function MockDetailPage() {
       setError(err instanceof Error ? err.message : 'Failed to update');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function saveSample() {
+    if (!mock) return;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(sampleText);
+      setSampleError(null);
+    } catch {
+      setSampleError('Sample data must be valid JSON');
+      return;
+    }
+    setSavingSample(true);
+    try {
+      const res = await api.updateMock(mock.id, { sampleData: parsed });
+      setMock(res.data);
+      setSampleText(JSON.stringify(res.data.sampleData, null, 2));
+    } catch (err) {
+      setSampleError(err instanceof Error ? err.message : 'Failed to save sample');
+    } finally {
+      setSavingSample(false);
     }
   }
 
@@ -148,6 +210,36 @@ export function MockDetailPage() {
         </div>
       </div>
 
+      <div className="panel space-y-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold">Sample dataset</h2>
+            <p className="text-xs text-[var(--color-muted)]">
+              Edit the live JSON backing this mock. Invalid JSON is rejected client-side before save.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void saveSample()}
+            disabled={savingSample}
+            className="focus-ring bg-[var(--color-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)] disabled:opacity-50"
+          >
+            {savingSample ? 'Saving…' : 'Save sample'}
+          </button>
+        </div>
+        <textarea
+          value={sampleText}
+          onChange={(e) => {
+            setSampleText(e.target.value);
+            setSampleError(null);
+          }}
+          rows={12}
+          spellCheck={false}
+          className="focus-ring w-full border border-[var(--color-line)] bg-[var(--color-ink)] p-3 font-mono text-xs leading-relaxed"
+        />
+        {sampleError ? <p className="text-xs text-[var(--color-danger)]">{sampleError}</p> : null}
+      </div>
+
       {mock.schemaPaths && mock.schemaPaths.length > 0 ? (
         <div className="panel p-5">
           <h2 className="mb-4 font-display text-lg font-semibold">Inferred schema paths</h2>
@@ -218,15 +310,12 @@ export function MockDetailPage() {
                   type="button"
                   className="focus-ring justify-self-start text-[10px] uppercase tracking-[0.12em] text-[var(--color-muted)] hover:text-[var(--color-accent)] sm:justify-self-end"
                   onClick={async () => {
-                    const pathOnly = log.path.replace(/^https?:\/\/[^/]+/i, '');
-                    const res = await fetch(pathOnly || log.path, {
-                      method: log.method,
-                      headers: mock.accessToken
-                        ? { Authorization: `Bearer ${mock.accessToken}` }
-                        : undefined,
-                    });
-                    const text = await res.text();
-                    alert(`Replay ${log.method} → ${res.status}\n\n${text.slice(0, 800)}`);
+                    try {
+                      const summary = await replayLog(log, mock);
+                      alert(summary);
+                    } catch (err) {
+                      alert(err instanceof Error ? err.message : 'Replay failed');
+                    }
                   }}
                 >
                   Replay

@@ -7,13 +7,15 @@ import { AppError } from '../middleware/errorHandler.js';
 import { createLatencyMiddleware } from '../middleware/latency.js';
 import { mockRequestLogger } from '../middleware/requestLogger.js';
 import { getEngine, invalidateEngine } from '../services/engineCache.js';
-import { setResourceData } from '../services/multiResource.js';
+import { getResourceData, setResourceData } from '../services/multiResource.js';
 import { matchPath, normalizeMockPath } from '../services/pathMatch.js';
+import { inferFieldSchema } from '../services/schemaInference.js';
 import { matchScriptRule } from '../services/scriptRules.js';
 import { store } from '../services/store.js';
 import { validateAgainstSchema } from '../services/validatePayload.js';
 import type {
   CustomRoute,
+  FieldSchema,
   HttpMethod,
   JsonValue,
   MockEndpoint,
@@ -153,13 +155,27 @@ async function runCrud(
 
   if (
     mock.validateRequests &&
-    !opts.resource &&
     (httpMethod === 'POST' || httpMethod === 'PUT' || httpMethod === 'PATCH')
   ) {
+    let root: FieldSchema = mock.schema.root;
+    let isCollection = mock.schema.isCollection;
+
+    if (opts.resource) {
+      const resourceField = mock.schema.root.properties?.[opts.resource];
+      if (resourceField) {
+        root = resourceField;
+        isCollection = resourceField.type === 'array';
+      } else {
+        const slice = getResourceData(mock.sampleData, opts.resource);
+        root = inferFieldSchema(slice ?? []);
+        isCollection = Array.isArray(slice);
+      }
+    }
+
     const issues = validateAgainstSchema(
       (req.body ?? null) as JsonValue,
-      mock.schema.root,
-      mock.schema.isCollection,
+      root,
+      isCollection,
     );
     if (issues.length > 0) {
       throw new AppError(400, 'Request body failed schema validation', { issues });
@@ -299,6 +315,8 @@ serveMockRouter.all('/graphql', async (req, res, next) => {
     });
 
     await store.persistData(mock.id, engine.getData());
+    // Multi-resource engines share mock id prefixes — drop cache so /r/:name stays fresh
+    invalidateEngine(mock.id);
     applyResponseHeaders(res, mock);
     res.status(200).json(result);
   } catch (err) {

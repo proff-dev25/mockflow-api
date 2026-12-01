@@ -9,7 +9,7 @@ export default defineConfig({
     testTimeout: 30000,
     server: {
       deps: {
-        inline: ['graphql', 'graphql-yoga', '@graphql-tools/schema', '@envelop/core'],
+        inline: ['graphql'],
       },
     },
   },

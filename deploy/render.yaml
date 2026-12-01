@@ -1,5 +1,13 @@
 # Render Blueprint — https://render.com/docs/blueprint-spec
-# Set MANAGEMENT_API_KEY + PUBLIC_BASE_URL in the dashboard after first deploy.
+#
+# EPHEMERAL DEMO (default): USE_MEMORY_STORE=true — data lives on the instance
+# filesystem / process and is lost on redeploy or free-tier spin-down.
+# For durable mocks, attach MongoDB and set:
+#   USE_MEMORY_STORE=false
+#   MONGODB_URI=<your Atlas / Render Mongo URI>
+#
+# After first deploy, set PUBLIC_BASE_URL to https://YOUR_SERVICE.onrender.com
+# and copy MANAGEMENT_API_KEY from the dashboard into the UI (Endpoints → API key).
 
 services:
   - type: web

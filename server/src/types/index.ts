@@ -163,5 +163,9 @@ export interface RequestLogEntry {
   timedOut: boolean;
   userAgent?: string;
   scenario?: string;
+  /** Captured request body (for replay); omitted for GET/HEAD/DELETE when empty */
+  requestBody?: JsonValue;
+  /** Subset of request headers useful for replay */
+  requestHeaders?: Record<string, string>;
   createdAt: Date;
 }

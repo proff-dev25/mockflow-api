@@ -11,6 +11,9 @@ const requestLogSchema = new Schema(
     errored: { type: Boolean, default: false },
     timedOut: { type: Boolean, default: false },
     userAgent: { type: String },
+    scenario: { type: String },
+    requestBody: { type: Schema.Types.Mixed },
+    requestHeaders: { type: Schema.Types.Mixed },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

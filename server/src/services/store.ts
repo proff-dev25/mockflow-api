@@ -304,7 +304,10 @@ class MemoryStore {
 
   async remove(id: string): Promise<boolean> {
     const ok = this.mocks.delete(id);
-    if (ok) this.persist();
+    if (ok) {
+      this.logs = this.logs.filter((l) => l.mockId !== id);
+      this.persist();
+    }
     return ok;
   }
 
@@ -465,8 +468,11 @@ class MongoStore {
   }
 
   async remove(id: string): Promise<boolean> {
-    const { MockEndpointModel } = await this.models();
+    const { MockEndpointModel, RequestLogModel } = await this.models();
     const result = await MockEndpointModel.findByIdAndDelete(id);
+    if (result) {
+      await RequestLogModel.deleteMany({ mockId: id });
+    }
     return Boolean(result);
   }
 
@@ -497,20 +503,25 @@ class MongoStore {
       .limit(limit)
       .lean();
 
-    return docs.map((d) => ({
-      id: String(d._id),
-      mockId: d.mockId,
-      method: d.method,
-      path: d.path,
-      statusCode: d.statusCode,
-      durationMs: d.durationMs,
-      simulatedDelayMs: d.simulatedDelayMs,
-      errored: d.errored,
-      timedOut: d.timedOut,
-      userAgent: d.userAgent,
-      scenario: (d as { scenario?: string }).scenario,
-      createdAt: d.createdAt as Date,
-    }));
+    return docs.map((d) => {
+      const raw = d as Record<string, unknown>;
+      return {
+        id: String(d._id),
+        mockId: d.mockId,
+        method: d.method,
+        path: d.path,
+        statusCode: d.statusCode,
+        durationMs: d.durationMs,
+        simulatedDelayMs: d.simulatedDelayMs,
+        errored: d.errored,
+        timedOut: d.timedOut,
+        userAgent: d.userAgent,
+        scenario: raw.scenario as string | undefined,
+        requestBody: raw.requestBody as RequestLogEntry['requestBody'],
+        requestHeaders: raw.requestHeaders as RequestLogEntry['requestHeaders'],
+        createdAt: d.createdAt as Date,
+      };
+    });
   }
 }
 

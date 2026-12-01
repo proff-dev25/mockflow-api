@@ -14,6 +14,8 @@ export function Playground({ restUrl, graphqlUrl, accessToken, scenarios = [] }:
   const [body, setBody] = useState('{\n  "email": "new@example.com"\n}');
   const [mode, setMode] = useState<'rest' | 'graphql'>('rest');
   const [scenario, setScenario] = useState('');
+  const [oneOffDelay, setOneOffDelay] = useState('');
+  const [oneOffStatus, setOneOffStatus] = useState('');
   const [gqlQuery, setGqlQuery] = useState(
     'query {\n  items { id email }\n  meta { resourceName requestCount }\n}',
   );
@@ -25,6 +27,14 @@ export function Playground({ restUrl, graphqlUrl, accessToken, scenarios = [] }:
     const headers: Record<string, string> = {};
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     if (scenario) headers['X-MockFlow-Scenario'] = scenario;
+    const delay = Number(oneOffDelay);
+    if (oneOffDelay.trim() && Number.isFinite(delay) && delay >= 0) {
+      headers['X-MockFlow-Delay'] = String(Math.min(30_000, delay));
+    }
+    const forced = Number(oneOffStatus);
+    if (oneOffStatus.trim() && Number.isFinite(forced) && forced >= 100 && forced <= 599) {
+      headers['X-MockFlow-Status'] = String(forced);
+    }
     return headers;
   }
 
@@ -116,6 +126,37 @@ export function Playground({ restUrl, graphqlUrl, accessToken, scenarios = [] }:
           </select>
         </label>
       ) : null}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-2 text-xs">
+          <span className="uppercase tracking-[0.14em] text-[var(--color-muted)]">
+            One-off delay (ms)
+          </span>
+          <input
+            type="number"
+            min={0}
+            max={30000}
+            value={oneOffDelay}
+            onChange={(e) => setOneOffDelay(e.target.value)}
+            placeholder="X-MockFlow-Delay"
+            className="focus-ring w-full border border-[var(--color-line)] bg-[var(--color-ink)] px-3 py-2 text-sm"
+          />
+        </label>
+        <label className="block space-y-2 text-xs">
+          <span className="uppercase tracking-[0.14em] text-[var(--color-muted)]">
+            One-off status
+          </span>
+          <input
+            type="number"
+            min={100}
+            max={599}
+            value={oneOffStatus}
+            onChange={(e) => setOneOffStatus(e.target.value)}
+            placeholder="X-MockFlow-Status"
+            className="focus-ring w-full border border-[var(--color-line)] bg-[var(--color-ink)] px-3 py-2 text-sm"
+          />
+        </label>
+      </div>
 
       {accessToken ? (
         <p className="text-xs text-[var(--color-warn)]">

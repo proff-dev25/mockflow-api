@@ -9,6 +9,16 @@ type OpenApiDoc = {
   components?: { schemas?: Record<string, unknown> };
 };
 
+type ImportedRoute = {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | '*';
+  path: string;
+  mode: 'static' | 'collection' | 'item' | 'resource';
+  resource?: string;
+  statusCode: number;
+  body?: JsonValue;
+  description?: string;
+};
+
 function schemaToExample(schema: unknown, depth = 0): JsonValue {
   if (depth > 6 || !schema || typeof schema !== 'object') return null;
   const s = schema as Record<string, unknown>;
@@ -74,21 +84,31 @@ function deepResolve(doc: OpenApiDoc, value: JsonValue, depth = 0): JsonValue {
   return value;
 }
 
+function resourceGuessFromPath(pathKey: string): string {
+  return (
+    pathKey
+      .split('/')
+      .filter((p) => p && !p.startsWith('{'))
+      .pop() || 'items'
+  );
+}
+
+function pathHasItemParam(pathKey: string): boolean {
+  return /\{[^}]+\}/.test(pathKey) || /\/:[^/]+/.test(pathKey);
+}
+
 /**
  * Build a MockFlow sample (+ optional custom routes) from an OpenAPI 3 / Swagger doc.
+ *
+ * Collection/array response examples become live CRUD resources under `/r/:name`
+ * (and collection/resource custom routes). Non-array / singleton ops stay as static stubs.
  */
 export function sampleFromOpenApi(doc: unknown): {
   name: string;
   description?: string;
   sampleData: JsonValue;
-  customRoutes: Array<{
-    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | '*';
-    path: string;
-    mode: 'static' | 'collection';
-    statusCode: number;
-    body: JsonValue;
-    description?: string;
-  }>;
+  customRoutes: ImportedRoute[];
+  meta: { liveRoutes: number; staticRoutes: number };
 } {
   if (!doc || typeof doc !== 'object') {
     throw new AppError(400, 'OpenAPI document must be a JSON object');
@@ -105,14 +125,9 @@ export function sampleFromOpenApi(doc: unknown): {
   }
 
   const resources: JsonObject = {};
-  const customRoutes: Array<{
-    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | '*';
-    path: string;
-    mode: 'static' | 'collection';
-    statusCode: number;
-    body: JsonValue;
-    description?: string;
-  }> = [];
+  const customRoutes: ImportedRoute[] = [];
+  let liveRoutes = 0;
+  let staticRoutes = 0;
 
   const methods = ['get', 'post', 'put', 'patch', 'delete'] as const;
 
@@ -140,44 +155,95 @@ export function sampleFromOpenApi(doc: unknown): {
         example = deepResolve(oa, schemaToExample(json.schema) as JsonValue);
       }
 
-      const resourceGuess =
-        pathKey
-          .split('/')
-          .filter((p) => p && !p.startsWith('{'))
-          .pop() || 'items';
+      const resourceGuess = resourceGuessFromPath(pathKey);
+      let linkedResource: string | undefined;
 
       if (Array.isArray(example)) {
-        resources[resourceGuess] = example;
+        if (!resources[resourceGuess] || !Array.isArray(resources[resourceGuess])) {
+          resources[resourceGuess] = example;
+        }
+        linkedResource = resourceGuess;
       } else if (example && typeof example === 'object' && !Array.isArray(example)) {
         const obj = example as JsonObject;
         const arrayEntry = Object.entries(obj).find(([, v]) => Array.isArray(v));
         if (arrayEntry) {
-          resources[arrayEntry[0]] = arrayEntry[1];
-        } else if (!resources[resourceGuess]) {
+          if (!resources[arrayEntry[0]]) resources[arrayEntry[0]] = arrayEntry[1];
+          linkedResource = arrayEntry[0];
+        } else if (
+          method === 'get' &&
+          !pathHasItemParam(pathKey) &&
+          ('id' in obj || 'name' in obj || 'email' in obj)
+        ) {
+          // Singleton entity on a collection path → wrap as one-item collection
+          if (!resources[resourceGuess]) resources[resourceGuess] = [example];
+          linkedResource = resourceGuess;
+        } else if (
+          !resources[resourceGuess] &&
+          pathHasItemParam(pathKey) &&
+          ('id' in obj || 'name' in obj || 'email' in obj)
+        ) {
+          // Item example seeds the collection template
           resources[resourceGuess] = [example];
+          linkedResource = resourceGuess;
+        } else if (Array.isArray(resources[resourceGuess])) {
+          // Later POST/PUT/PATCH/DELETE on a path whose collection was already inferred
+          linkedResource = resourceGuess;
         }
+      } else if (Array.isArray(resources[resourceGuess])) {
+        linkedResource = resourceGuess;
       }
 
-      customRoutes.push({
-        method: method.toUpperCase() as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
-        path: pathKey.replace(/\{([^}]+)\}/g, ':$1'),
-        mode: 'static',
-        statusCode: 200,
-        body: example,
-        description: typeof op.summary === 'string' ? op.summary : undefined,
-      });
+      const normalizedPath = pathKey.replace(/\{([^}]+)\}/g, ':$1');
+      const summary = typeof op.summary === 'string' ? op.summary : undefined;
+      const httpMethod = method.toUpperCase() as ImportedRoute['method'];
+
+      if (linkedResource) {
+        const isItem = pathHasItemParam(pathKey);
+        customRoutes.push({
+          method: httpMethod,
+          path: normalizedPath,
+          mode: 'resource',
+          resource: linkedResource,
+          statusCode: method === 'post' ? 201 : 200,
+          description: summary,
+          // item mode uses :id from path; resource mode + itemId from params
+          ...(isItem ? {} : {}),
+        });
+        // For item paths, runCrud needs itemId from params — resource mode already passes params.id
+        liveRoutes += 1;
+      } else {
+        customRoutes.push({
+          method: httpMethod,
+          path: normalizedPath,
+          mode: 'static',
+          statusCode: 200,
+          body: example,
+          description: summary,
+        });
+        staticRoutes += 1;
+      }
+    }
+  }
+
+  // Ensure resource routes that hit collection roots use itemId only when path has param
+  for (const route of customRoutes) {
+    if (route.mode !== 'resource' || !route.resource) continue;
+    if (!pathHasItemParam(route.path)) {
+      // collection-level resource CRUD (list/create) — itemId omitted by serveMock
+      continue;
     }
   }
 
   const sampleData: JsonValue =
     Object.keys(resources).length >= 1
       ? resources
-      : [{ id: '1', imported: true, note: 'Generated from OpenAPI' }];
+      : [{ id: '1', imported: true, note: 'Generated from OpenAPI (static stubs only)' }];
 
   return {
     name: oa.info?.title?.trim() || 'Imported OpenAPI',
     description: oa.info?.description,
     sampleData,
     customRoutes: customRoutes.slice(0, 30),
+    meta: { liveRoutes, staticRoutes },
   };
 }

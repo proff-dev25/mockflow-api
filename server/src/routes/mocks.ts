@@ -153,7 +153,13 @@ mocksRouter.post('/from-openapi', async (req, res, next) => {
       data: { ...mock, urls: publicUrls(mock.slug) },
       meta: {
         importedRoutes: imported.customRoutes.length,
+        liveRoutes: imported.meta.liveRoutes,
+        staticRoutes: imported.meta.staticRoutes,
         resources: mock.resourceNames,
+        note:
+          imported.meta.liveRoutes > 0
+            ? 'Array examples mapped to live /r/:resource CRUD; remaining ops are static stubs'
+            : 'No array examples found — routes are static response stubs',
       },
     });
   } catch (err) {
@@ -261,11 +267,15 @@ mocksRouter.post('/:id/clone', async (req, res, next) => {
 mocksRouter.post('/:id/seed', async (req, res, next) => {
   try {
     const count = z.number().int().min(1).max(100).parse(Number(req.body?.count ?? 5));
+    const resource =
+      typeof req.body?.resource === 'string' && req.body.resource.trim()
+        ? req.body.resource.trim()
+        : undefined;
     const mock = await store.getById(param(req.params.id));
     if (!mock) throw new AppError(404, 'Mock endpoint not found');
     let nextData;
     try {
-      nextData = seedCollection(mock, count);
+      nextData = seedCollection(mock, count, resource);
     } catch (err) {
       throw new AppError(400, err instanceof Error ? err.message : 'Seed failed');
     }

@@ -101,20 +101,19 @@ npm run test:e2e
 ### Manual curl smoke test
 
 ```bash
-# create
-curl -s http://localhost:4000/api/mocks \
-  -H 'Content-Type: application/json' \
-  -d @examples/users.json \
-  --json '{"name":"Users","sampleData":'"$(cat examples/users.json)"'}' | jq
-
-# or one-liner
+# create (one-liner)
 curl -s http://localhost:4000/api/mocks \
   -H 'Content-Type: application/json' \
   -d '{
     "name": "Users",
     "sampleData": [{"id":"1","email":"ada@test.com","role":"admin"}],
     "latency": {"delayMs": 50, "errorRate": 0, "timeoutRate": 0}
-  }'
+  }' | jq
+
+# or wrap an example file as sampleData
+curl -s http://localhost:4000/api/mocks \
+  -H 'Content-Type: application/json' \
+  -d "$(jq -n --argjson sampleData "$(cat examples/users.json)" '{name:"Users",sampleData:$sampleData}')" | jq
 ```
 
 Use the returned `slug`:
@@ -140,7 +139,7 @@ Create a mock with `"errorRate": 100` and confirm `GET /mock/:slug` returns HTTP
 ```
 mockflow-api/
 ├── client/                 # React + Vite + Tailwind dashboard
-├── server/                 # Express + GraphQL Yoga + store
+├── server/                 # Express + graphql-js schema + store
 ├── docs/API.md             # HTTP reference
 ├── docs/ARCHITECTURE.md    # Design notes
 ├── examples/               # Sample JSON payloads
@@ -166,7 +165,9 @@ mockflow-api/
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `PORT` | `4000` | API port |
-| `USE_MEMORY_STORE` | `false` | `true` skips Mongo |
+| `USE_MEMORY_STORE` | `true` (in `.env.example`) | `true` skips Mongo for local demos |
+| `MEMORY_PERSIST` | `true` | Persist memory-store mocks to `server/data/mocks.json` |
+| `MANAGEMENT_API_KEY` | _(empty)_ | When set, require `X-MockFlow-Key` on `/api/mocks*` |
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/mockflow` | Used when memory store off |
 | `CORS_ORIGIN` | `http://localhost:5173` | Comma-separated allowed |
 | `RATE_LIMIT_MAX` | `120` | Management API / minute |

@@ -25,7 +25,7 @@
 2. Load mock by slug from store
 3. Request logger (records status/duration after response)
 4. Latency middleware (delay → timeout roll → error roll)
-5. REST handler or GraphQL Yoga
+5. REST handler or GraphQL (`graphql` package / `buildGraphQLSchema`)
 6. Persist mutated JSON document back to store
 
 ## Schema inference

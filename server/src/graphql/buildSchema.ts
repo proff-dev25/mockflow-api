@@ -157,6 +157,43 @@ export function buildGraphQLSchema(
     };
   }
 
+  // Bag-of-arrays multi-resource: expose each collection as its own query field
+  for (const resourceName of mock.resourceNames ?? []) {
+    const safeName = resourceName.replace(/[^a-zA-Z0-9_]/g, '_') || 'resource';
+    if (queryFields[safeName]) continue;
+
+    const resourceField = mock.schema.root.properties?.[resourceName];
+    let listType: GraphQLOutputType = new GraphQLList(GraphQLJSON);
+    if (resourceField?.type === 'array' && resourceField.items) {
+      const itemTypeName = `${capitalize(safeName)}Row`;
+      listType = new GraphQLList(resolveType(itemTypeName, resourceField.items));
+    }
+
+    queryFields[safeName] = {
+      type: listType,
+      description: `Multi-resource collection "${resourceName}" (same data as /r/${resourceName})`,
+      args: {
+        limit: { type: GraphQLInt },
+        q: { type: GraphQLString },
+      },
+      resolve: (_src, args) => {
+        const bag = engine.getData();
+        if (!bag || typeof bag !== 'object' || Array.isArray(bag)) return [];
+        let rows = Array.isArray((bag as JsonObject)[resourceName])
+          ? ([...(bag as JsonObject)[resourceName] as JsonValue[]])
+          : [];
+        if (args.q) {
+          const needle = String(args.q).toLowerCase();
+          rows = rows.filter((row) => JSON.stringify(row).toLowerCase().includes(needle));
+        }
+        if (args.limit != null && Number(args.limit) >= 0) {
+          rows = rows.slice(0, Number(args.limit));
+        }
+        return rows;
+      },
+    };
+  }
+
   const mutationFields: GraphQLFieldConfigMap<unknown, unknown> = {
     replaceData: {
       type: GraphQLJSON,

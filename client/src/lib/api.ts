@@ -96,6 +96,8 @@ export type RequestLog = {
   timedOut: boolean;
   userAgent?: string;
   scenario?: string;
+  requestBody?: unknown;
+  requestHeaders?: Record<string, string>;
   createdAt: string;
 };
 
@@ -171,10 +173,10 @@ export const api = {
     request<{ data: RequestLog[] }>(`/api/mocks/${id}/logs`),
   cloneMock: (id: string) =>
     request<{ data: MockEndpoint }>(`/api/mocks/${id}/clone`, { method: 'POST' }),
-  seedMock: (id: string, count: number) =>
+  seedMock: (id: string, count: number, resource?: string) =>
     request<{ data: MockEndpoint }>(`/api/mocks/${id}/seed`, {
       method: 'POST',
-      body: JSON.stringify({ count }),
+      body: JSON.stringify({ count, ...(resource ? { resource } : {}) }),
     }),
   setToken: (id: string, enable: boolean) =>
     request<{ data: MockEndpoint }>(`/api/mocks/${id}/token`, {

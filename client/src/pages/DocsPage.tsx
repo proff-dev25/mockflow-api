@@ -394,7 +394,8 @@ curl -s -D- "http://localhost:4000/mock/$SLUG" -H 'X-MockFlow-Status: 503'`}
             </h3>
             <p>
               On the mock page → Recent requests → <strong className="text-[var(--color-text)]">Replay</strong>{' '}
-              re-sends that method/path (with Bearer token if auth is enabled).
+              re-sends the captured method, path, body, and relevant headers (plus Bearer token if auth
+              is enabled and was not already logged).
             </p>
           </div>
 
@@ -495,7 +496,9 @@ curl -s "http://localhost:4000/mock/$SLUG/r/orders/1"`}
             </h3>
             <p>
               Create → <strong className="text-[var(--color-text)]">OpenAPI → publish</strong> uploads an
-              OpenAPI 3 / Swagger JSON file, builds sample data + custom routes, and opens the new mock.
+              OpenAPI 3 / Swagger JSON file. Array examples become live{' '}
+              <code className="text-[var(--color-accent)]">/r/:resource</code> CRUD; other operations stay
+              as static response stubs (response meta reports both counts).
             </p>
           </div>
 
@@ -506,9 +509,11 @@ curl -s "http://localhost:4000/mock/$SLUG/r/orders/1"`}
             <p>
               Repo folder <code className="text-[var(--color-accent)]">deploy/</code> includes{' '}
               <code className="text-[var(--color-text)]">render.yaml</code> and{' '}
-              <code className="text-[var(--color-text)]">fly.toml</code> starters. Set{' '}
+              <code className="text-[var(--color-text)]">fly.toml</code> starters labeled as{' '}
+              <strong className="text-[var(--color-text)]">ephemeral demos</strong> (memory store). Set{' '}
               <code className="text-[var(--color-accent)]">MANAGEMENT_API_KEY</code> and{' '}
-              <code className="text-[var(--color-accent)]">PUBLIC_BASE_URL</code> in the host env.
+              <code className="text-[var(--color-accent)]">PUBLIC_BASE_URL</code>; switch to Mongo for
+              durable data.
             </p>
           </div>
         </div>
@@ -542,9 +547,13 @@ curl -s "http://localhost:4000/mock/$SLUG/r/orders/1"`}
       <section className="space-y-3 border border-[var(--color-line)] p-5">
         <h2 className="font-display text-xl font-semibold">Memory note</h2>
         <p className="text-sm text-[var(--color-muted)]">
-          Default <code className="text-[var(--color-text)]">USE_MEMORY_STORE=true</code> means mocks are
-          wiped when the API process restarts. After restart, create again or copy a fresh slug from
-          Endpoints — old example slugs will 404.
+          Local quick-start uses <code className="text-[var(--color-text)]">USE_MEMORY_STORE=true</code>.
+          With <code className="text-[var(--color-text)]">MEMORY_PERSIST=true</code> (default in{' '}
+          <code className="text-[var(--color-text)]">.env.example</code>), mocks are written to{' '}
+          <code className="text-[var(--color-text)]">server/data/mocks.json</code> and survive restarts.
+          Set <code className="text-[var(--color-text)]">MEMORY_PERSIST=false</code> for ephemeral runs
+          that wipe when the API process exits. For durable production data, use MongoDB (
+          <code className="text-[var(--color-text)]">USE_MEMORY_STORE=false</code>).
         </p>
       </section>
 

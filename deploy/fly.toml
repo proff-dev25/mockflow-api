@@ -1,5 +1,12 @@
 # fly launch --config deploy/fly.toml
-# fly secrets set MANAGEMENT_API_KEY=... PUBLIC_BASE_URL=https://YOUR_APP.fly.dev
+#
+# EPHEMERAL DEMO (default): USE_MEMORY_STORE=true — mocks are lost when the
+# machine stops / is replaced. For durable storage:
+#   fly secrets set MONGODB_URI=... USE_MEMORY_STORE=false
+#   (and remove or override USE_MEMORY_STORE in [env])
+#
+# Required secrets:
+#   fly secrets set MANAGEMENT_API_KEY=... PUBLIC_BASE_URL=https://YOUR_APP.fly.dev
 
 app = "mockflow-api"
 primary_region = "iad"

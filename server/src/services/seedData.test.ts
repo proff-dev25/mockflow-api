@@ -9,7 +9,8 @@ describe('seedCollection', () => {
     const mock = {
       schema: inferSchema(sampleData),
       sampleData,
-    } as MockEndpoint;
+      resourceNames: [],
+    } as unknown as MockEndpoint;
 
     const next = seedCollection(mock, 3) as Array<{ id: string; email: string }>;
     expect(next).toHaveLength(4);
@@ -17,5 +18,24 @@ describe('seedCollection', () => {
     expect(next.slice(1).every((r) => r.email.includes('@mockflow.dev') || r.email.includes('_'))).toBe(
       true,
     );
+  });
+
+  it('seeds a named multi-resource collection', () => {
+    const sampleData = {
+      users: [{ id: '1', email: 'a@test.com' }],
+      posts: [{ id: 'p1', title: 'Hello' }],
+    };
+    const mock = {
+      schema: inferSchema(sampleData),
+      sampleData,
+      resourceNames: ['users', 'posts'],
+    } as unknown as MockEndpoint;
+
+    const next = seedCollection(mock, 2, 'users') as {
+      users: Array<{ id: string }>;
+      posts: unknown[];
+    };
+    expect(next.users).toHaveLength(3);
+    expect(next.posts).toHaveLength(1);
   });
 });

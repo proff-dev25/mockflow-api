@@ -34,13 +34,13 @@
 | **JSON file import** | Create page → Choose file → load `.json` into Sample JSON |
 | **One-off delay** | `X-MockFlow-Delay: 1500` (ms) on a single request |
 | **One-off status** | `X-MockFlow-Status: 418` forces that status, keeps body |
-| **Log replay** | Mock detail → Recent requests → Replay |
+| **Log replay** | Mock detail → Recent requests → Replay (method, path, body, headers) |
 | **Custom routes** | Mock detail → Custom routes JSON → paths like `/api/v2/users/:id` |
 | **Multi-resource** | Sample `{ "users": [], "orders": [] }` → `/mock/:slug/r/users` |
 | **Management API key** | `MANAGEMENT_API_KEY` + Endpoints page key field (`X-MockFlow-Key`) |
 | **Per-mock rate limit** | `rateLimitMax` on mock (0 = unlimited for that slug) |
 | **Script rules** | Safe if/then JSON rules (path/query/header matches → status/body) |
-| **OpenAPI import** | Create → OpenAPI → publish (`POST /api/mocks/from-openapi`) |
+| **OpenAPI import** | Create → OpenAPI → publish (`POST /api/mocks/from-openapi`). Array examples → live `/r/:resource` CRUD; other ops stay static stubs |
 | **Deploy recipes** | `deploy/render.yaml`, `deploy/fly.toml` |
 
 ### Persistence notes
