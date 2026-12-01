@@ -90,6 +90,11 @@ export function DashboardPage() {
             Paste JSON. Infer a schema. Spin up shareable REST and GraphQL endpoints with
             configurable latency, error injection, and request telemetry.
           </p>
+          <p className="max-w-xl rounded border border-[var(--color-line)] bg-[var(--color-ink)]/40 px-3 py-2 text-xs text-[var(--color-muted)]">
+            To <strong className="text-[var(--color-text)]">test with input fields</strong> (method,
+            path, JSON body, Send): create a mock → open it → use{' '}
+            <strong className="text-[var(--color-text)]">Try this API</strong> on the detail page.
+          </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
               to="/new"

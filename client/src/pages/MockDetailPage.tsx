@@ -210,6 +210,13 @@ export function MockDetailPage() {
         </div>
       </div>
 
+      <Playground
+        restUrl={restUrl}
+        graphqlUrl={graphqlUrl}
+        accessToken={mock.accessToken}
+        scenarios={mock.scenarios ?? []}
+      />
+
       <div className="panel space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -265,13 +272,6 @@ export function MockDetailPage() {
           </div>
         </div>
       ) : null}
-
-      <Playground
-        restUrl={restUrl}
-        graphqlUrl={graphqlUrl}
-        accessToken={mock.accessToken}
-        scenarios={mock.scenarios ?? []}
-      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <AdvancedControls mock={mock} onChange={setMock} />

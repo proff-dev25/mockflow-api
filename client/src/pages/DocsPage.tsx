@@ -146,7 +146,7 @@ npm run dev`}
 
           <Step n={3} title="Call the mock (playground or curl)">
             <p>
-              On the mock detail page, use <strong className="text-[var(--color-text)]">Live playground</strong>{' '}
+              On the mock detail page, use <strong className="text-[var(--color-text)]">Try this API</strong>{' '}
               — GET with empty path lists data. Or in a second terminal (replace the slug):
             </p>
             <pre className="overflow-x-auto border border-[var(--color-line)] bg-[var(--color-ink)] p-3 text-xs text-[var(--color-accent-2)]">
