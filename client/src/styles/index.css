@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Syne", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-ink: #0b0f0c;
+  --color-panel: #121816;
+  --color-panel-2: #18211c;
+  --color-line: #24302a;
+  --color-muted: #8a9a90;
+  --color-text: #e8f0ea;
+  --color-accent: #b6f34d;
+  --color-accent-2: #3dd6c6;
+  --color-danger: #ff6b5b;
+  --color-warn: #f0c34a;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-mono);
+    color: var(--color-text);
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(182, 243, 77, 0.12), transparent 55%),
+      radial-gradient(900px 500px at 90% 0%, rgba(61, 214, 198, 0.1), transparent 50%),
+      linear-gradient(180deg, #0b0f0c 0%, #0e1411 40%, #0b0f0c 100%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 45%, transparent);
+    color: var(--color-ink);
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .grid-noise {
+    background-image:
+      linear-gradient(to right, rgba(36, 48, 42, 0.45) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(36, 48, 42, 0.45) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: linear-gradient(to bottom, black, transparent 90%);
+  }
+
+  .panel {
+    background: color-mix(in oklab, var(--color-panel) 88%, transparent);
+    border: 1px solid var(--color-line);
+    backdrop-filter: blur(10px);
+  }
+
+  .focus-ring:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-line {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-rise {
+  animation: rise 0.55s ease-out both;
+}
+
+.animate-rise-delay {
+  animation: rise 0.7s ease-out 0.12s both;
+}
+
+.animate-pulse-line {
+  animation: pulse-line 2.4s ease-in-out infinite;
+}

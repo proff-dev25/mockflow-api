@@ -1,0 +1,28 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Set MANAGEMENT_API_KEY + PUBLIC_BASE_URL in the dashboard after first deploy.
+
+services:
+  - type: web
+    name: mockflow-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: USE_MEMORY_STORE
+        value: 'true'
+      - key: MEMORY_PERSIST
+        value: 'true'
+      - key: CORS_ORIGIN
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: MANAGEMENT_API_KEY
+        generateValue: true
+      - key: RATE_LIMIT_MAX
+        value: '60'
+      - key: MOCK_RATE_LIMIT_MAX
+        value: '120'

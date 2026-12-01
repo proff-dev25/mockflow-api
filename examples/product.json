@@ -1,0 +1,12 @@
+{
+  "id": "sku_100",
+  "name": "Carbon Frame Notebook",
+  "price": 1299.0,
+  "currency": "USD",
+  "inStock": true,
+  "tags": ["hardware", "premium"],
+  "specs": {
+    "weightGrams": 980,
+    "ports": ["USB-C", "HDMI", "SD"]
+  }
+}

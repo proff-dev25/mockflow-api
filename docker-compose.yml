@@ -1,0 +1,35 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: mockflow-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mockflow_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mockflow-server
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/mockflow
+      CORS_ORIGIN: http://localhost:5173
+      RATE_LIMIT_WINDOW_MS: "60000"
+      RATE_LIMIT_MAX: "120"
+      MOCK_RATE_LIMIT_MAX: "300"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mockflow_mongo_data:

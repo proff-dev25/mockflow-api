@@ -1,0 +1,40 @@
+{
+  "name": "mockflow-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Instant JSON/GraphQL mock servers with latency simulation, schema inference, and shareable endpoints",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c cyan,magenta \"npm run dev -w server\" \"wait-on http://127.0.0.1:4000/health && npm run dev -w client\"",
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w server && npm run build -w client",
+    "start": "npm run start -w server",
+    "test": "npm run test -w server",
+    "test:e2e": "npm run test:e2e -w server",
+    "lint": "npm run lint -w server && npm run lint -w client",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "setup": "npm install && cp -n server/.env.example server/.env 2>/dev/null || true"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "wait-on": "^8.0.5"
+  },
+  "keywords": [
+    "mock-api",
+    "json-server",
+    "graphql",
+    "api-mocking",
+    "openapi",
+    "developer-tools"
+  ],
+  "license": "MIT",
+  "author": "Anik Paul <tanmoyanik22@gmail.com>"
+}

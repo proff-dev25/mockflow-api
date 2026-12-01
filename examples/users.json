@@ -1,0 +1,23 @@
+[
+  {
+    "id": "1",
+    "email": "ada@lovelace.dev",
+    "role": "admin",
+    "active": true,
+    "profile": { "team": "platform", "level": 4 }
+  },
+  {
+    "id": "2",
+    "email": "grace@hopper.dev",
+    "role": "engineer",
+    "active": true,
+    "profile": { "team": "compilers", "level": 5 }
+  },
+  {
+    "id": "3",
+    "email": "katherine@johnson.dev",
+    "role": "analyst",
+    "active": false,
+    "profile": { "team": "orbital", "level": 5 }
+  }
+]

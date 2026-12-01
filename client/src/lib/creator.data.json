@@ -1,0 +1,39 @@
+{
+  "name": "Anik Paul",
+  "title": "Full-Stack Software Developer (App & Web) | Research Assistant",
+  "location": "Chittagong / Dhaka, Bangladesh",
+  "email": "tanmoyanik22@gmail.com",
+  "summary": "Full-Stack Software Developer currently working at Ukil Bari Limited on scalable LegalTech web and mobile apps. Previously at SA TECH & CONSULTANCY and freelance since 2023, delivering 16+ client projects with Laravel and the MERN stack. 3+ years of web development and 1.5+ years of Android experience, with research assistant work supporting postgraduate thesis and journal publications.",
+  "currentRole": {
+    "title": "Full Stack Software Engineer (Team Lead)",
+    "org": "Ukil Bari Limited",
+    "period": "07/2026 – Present"
+  },
+  "education": {
+    "degree": "B.Sc in CSE",
+    "school": "Premier University, Chittagong",
+    "period": "03/2021 – 10/2025"
+  },
+  "skills": [
+    "JavaScript / TypeScript",
+    "React / Next.js",
+    "Node.js / Express",
+    "PHP / Laravel",
+    "MongoDB / MySQL / Prisma",
+    "Docker / Redis / BullMQ",
+    "Flutter / Android (Java)",
+    "Python / ML tooling"
+  ],
+  "links": {
+    "portfolio": "https://anik-async.vercel.app/",
+    "blog": "https://mynotebook-mu.vercel.app/about",
+    "github": "https://github.com/anik-paul-dev",
+    "linkedin": "https://www.linkedin.com/in/anik-paul-dev26",
+    "x": "https://x.com/anikpaul_18",
+    "orcid": "https://orcid.org/0009-0000-2769-2295",
+    "huggingface": "https://huggingface.co/jellyfish18",
+    "stackoverflow": "https://stackoverflow.com/users/28859995/learnerdev",
+    "credly": "https://www.credly.com/users/anik-paul-dev24"
+  },
+  "resumePath": "/anik-paul-resume.pdf"
+}

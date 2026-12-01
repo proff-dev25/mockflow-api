@@ -1,0 +1,19 @@
+node_modules/
+dist/
+build/
+.env
+.env.local
+*.log
+.DS_Store
+coverage/
+.vite/
+*.tsbuildinfo
+.turbo/
+.idea/
+.vscode/
+client/dist/
+server/dist/
+server/data/
+*.tmp
+# Root resume dump (Creator page uses client/public/anik-paul-resume.pdf)
+/Anik-paul-FlowCV-Resume-*.pdf
